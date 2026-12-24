@@ -7,10 +7,13 @@ It answers one question: if shops, power and water stopped today, how many days 
 - **Stock:** water, food, light, hygiene and house supplies for 3, 7 or 14 days, with expiry dates
 - **Go bag:** what to grab, how much it weighs, and what is packed
 - **To buy:** what fits your budget now, and what can wait
+- **Buy once:** gear you buy one time and keep, with what is left to buy and its total. You can add your own things
 - **Plan:** where to meet, who to call, who does what, and health notes. It prints as one sheet for the wall and a page of pocket cards, or goes to the family group chat as a message
-- **Guide:** what to do before, during and after each hazard, with a source on every step. Opens with no signal and without setting anything up
+- **Guide:** first aid for 16 emergencies and what goes in a kit, then what to do before, during and after each hazard, with sources on every page. Opens with no signal and without setting anything up
 - **Alerts:** PAGASA flood advisories in force, links to the official PAGASA, PHIVOLCS, NDRRMC and HazardHunterPH pages, and recent earthquakes
 - **Household:** people, pets, daily medicines, and the hazards where you live (typhoon and flood, earthquake and tsunami, brownout and water cuts, volcano and ashfall, El Niño, La Niña)
+
+A button at the top switches the whole app between English and Taglish. PAGASA's own advisories stay in PAGASA's words.
 
 Everything is saved in the browser (`localStorage`, key `prepper-v1`). There are no accounts and nothing people enter is sent anywhere. Everything except new alerts works with no signal after the first visit.
 
@@ -21,7 +24,7 @@ Everything is saved in the browser (`localStorage`, key `prepper-v1`). There are
 - PAGASA's public alert feed, https://publicalert.pagasa.dost.gov.ph/feeds/, in the CAP format. In December 2026 it held only General Flood Advisories, no typhoon bulletins, so the page says it does not carry every warning.
 - The USGS earthquake list, magnitude 4.5 and up around the Philippines. USGS data is public domain.
 
-PHIVOLCS has no public feed that we found, so it is links only. The rules in `src/lib/feeds.js` drop an alert once it expires, is cancelled, is replaced, or gets a final advisory. The page says "no advisory in force" only when the answer is under 30 minutes old and every alert in it could be read. Otherwise it says what is missing. PAGASA's terms for reusing the feed were not found, so ask PAGASA before using this for anything commercial.
+PHIVOLCS has no public feed that we found, so it is links only. The rules in `src/lib/feeds.js` drop an alert once it expires, is cancelled, is replaced, or gets a final advisory. The page says "no advisory in force" only when the answer is under 30 minutes old and every alert in it could be read. Otherwise it says what is missing. We found no terms for reuse on the feed, its page or PAGASA's home page in December 2026, and did not ask PAGASA. Ask before using this for anything commercial.
 
 ## Run it
 
@@ -30,7 +33,7 @@ Needs Node 22 or newer.
 ```sh
 npm install
 npm run dev      # http://localhost:4321
-npm test         # the sums, the guide's sources, the alert rules
+npm test         # the sums, the sources, the alert rules, the Taglish
 npm run check    # builds, then uses the app in a real browser (needs Playwright)
 npm run images   # redraws the icons and the link preview
 ```
@@ -42,6 +45,8 @@ npm run images   # redraws the icons and the link preview
 | Items, amounts, prices, tips | `src/lib/items.js` |
 | How long stock lasts, shopping order, expiry | `src/lib/plan.js` |
 | What the guide says, and its sources | `src/lib/guide.js` |
+| First aid, and its sources | `src/lib/aid.js` |
+| Taglish for every sentence | `src/lib/taglish.js`, looked up by `t()` in `src/lib/lang.js` |
 | Reading the PAGASA and USGS feeds | `src/lib/feeds.js`, used by `worker/index.js` |
 | The screens | `src/scripts/app.js`, and `family.js`, `guide.js`, `alerts.js` beside it |
 | Page shell and link preview tags | `src/pages/index.astro` |
@@ -50,7 +55,20 @@ npm run images   # redraws the icons and the link preview
 
 Never rename an `id` in `items.js`, or in `PLACES`, `NUMBERS` and `JOBS` in `plan.js`. People's answers are saved under them.
 
-Before changing a step in the guide, read its source again. `npm test` fails if a step has no source.
+Before changing a step in the guide or in first aid, read its source again. `npm test` fails if a step has no source.
+
+## First aid
+
+Nobody with medical training has reviewed `src/lib/aid.js` yet. It is our wording of the sources it names. The International Red Cross booklet, the Philippine Red Cross flipchart and the WHO pages were opened and read. The American Heart Association, American and British Red Cross, St John, NHS, CDC and PIA guidance was read in search results only, and is marked `seen: false`.
+
+Two mistakes to keep out, both checked by `npm test`:
+
+- The Philippine Red Cross flipchart from 2011 swaps salt and sugar in its home rehydration drink (1 tablespoon of salt to 4 teaspoons of sugar). WHO's recipe is 6 teaspoons of sugar and half a teaspoon of salt in 1 litre.
+- Two fingers for CPR on a baby is out of date. The 2025 American Heart Association guidelines say the heel of one hand.
+
+## Taglish
+
+Write every sentence in English inside `t('...')`, with values as `{name}`, then add its Taglish to `src/lib/taglish.js`. `npm test` fails if one is missing or unused, or if a number or a value differs between the two. `npm run check` opens every screen in Taglish and fails if English is left on it. No native reader has reviewed the Taglish yet.
 
 ## Where the numbers come from
 

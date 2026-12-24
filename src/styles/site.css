@@ -32,6 +32,7 @@ main:focus { outline: none; }
 .page { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
 .top { display: flex; justify-content: space-between; align-items: center; padding: .5rem 1rem; }
 .brand { font-weight: 800; font-size: 1.25rem; letter-spacing: -.01em; text-decoration: none; padding: .5rem 0; }
+.top__set { display: flex; gap: 1.1rem; }
 .plain { min-height: 2.75rem; border: 0; background: none; padding: 0 .25rem; font-size: .9375rem; }
 
 /* the calendar leaf */
@@ -65,14 +66,15 @@ main:focus { outline: none; }
 .tabs a { display: grid; justify-items: center; gap: .1rem; padding: .5rem 0 .45rem; font-size: .8125rem; font-weight: 600; text-decoration: none; color: var(--soft); }
 .tabs a[aria-current='page'] { color: var(--ink); box-shadow: inset 0 3px var(--red); }
 .tabs a:focus-visible, .sub-tabs a:focus-visible { outline-offset: -3px; }
-.sub-tabs { display: grid; grid-template-columns: repeat(3, 1fr); border-bottom: 1px solid var(--line); }
-.sub-tabs a { display: grid; place-items: center; min-height: 3rem; font-weight: 600; text-decoration: none; color: var(--soft); }
+.sub-tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+.sub-tabs a { display: grid; place-items: center; min-height: 3rem; font-weight: 600; font-stretch: 92%; text-decoration: none; color: var(--soft); }
 .sub-tabs a[aria-current='page'] { color: var(--ink); box-shadow: inset 0 -3px var(--red); }
 
 /* the working sheet */
 .work { background: var(--leaf); }
 main { display: block; padding: 1.5rem 1.25rem 2.5rem; }
 .intro { max-width: 36rem; }
+.intro + ul { margin-top: .6rem; }
 .group { margin-top: 2rem; }
 main > .group:first-child { margin-top: 0; }
 h2, legend { font-size: 1.375rem; line-height: 1.2; font-weight: 700; font-stretch: 88%; letter-spacing: -.005em; margin-bottom: .5rem; padding: 0; }
@@ -108,6 +110,7 @@ summary::-webkit-details-marker { display: none; }
 .btn--quiet { border-color: var(--edge); font-weight: 500; }
 .btn--main { width: 100%; min-height: 3.25rem; margin-top: 1.25rem; background: var(--main); color: var(--on-main); border-color: var(--main); font-size: 1.125rem; }
 .btn--main:active { background: var(--soft); }
+.btn--main + .src { margin-top: .75rem; }
 .link { border: 0; background: none; padding: .5rem 0; text-decoration: underline; text-underline-offset: .2em; font-size: .9375rem; }
 .btns { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .75rem; }
 .check { display: flex; gap: .8rem; align-items: flex-start; font-weight: 600; min-height: 2rem; cursor: pointer; }
@@ -119,8 +122,9 @@ summary::-webkit-details-marker { display: none; }
 .warn h2 { font-size: 1.125rem; margin: 0 0 .15rem; }
 .out li, .buy li { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: .25rem .9rem; padding: .55rem 0; border-top: 1px solid var(--line); }
 .buy { font-variant-numeric: tabular-nums; }
-.intro + .buy { margin-top: .6rem; }
 .buy li:has(.btn) { grid-template-columns: 1fr auto auto; }
+.once { display: flex; align-items: center; gap: .25rem .9rem; padding: .55rem 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.once .check { flex: 1; min-height: 2.25rem; align-items: center; }
 .budget { display: grid; gap: .4rem; }
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--edge); border-radius: .5rem; overflow: hidden; margin-bottom: .6rem; }
 .seg label { position: relative; cursor: pointer; }
@@ -151,6 +155,16 @@ a.btn { display: inline-grid; place-items: center; text-decoration: none; }
 .sub { margin: 1.25rem 0 .4rem; }
 .back { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: -.75rem; font-size: .9375rem; }
 .title { font-size: 2rem; line-height: 1.05; font-weight: 800; font-stretch: 75%; margin-bottom: 1rem; text-wrap: balance; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; }
+.grid li { display: grid; border-top: 1px solid var(--line); }
+.grid a { display: flex; align-items: center; min-height: 3.25rem; padding: .5rem 0; font-size: 1.0625rem; line-height: 1.2; font-weight: 700; font-stretch: 88%; text-decoration: none; }
+.grid + .src { margin-top: .9rem; }
+/* First aid is read in a hurry, often over someone's shoulder, so its lines are the largest text in the app. */
+.aid { font-size: 1.1875rem; line-height: 1.4; }
+.aid li { border-top: 1px solid var(--line); padding: .75rem 0; }
+.aid--steps { list-style: none; margin: 0; padding: 0; counter-reset: aid; }
+.aid--steps li { display: grid; grid-template-columns: 2.25rem 1fr; align-items: baseline; counter-increment: aid; }
+.aid--steps li::before { content: counter(aid); font-size: 1.75rem; line-height: 1; font-weight: 800; font-stretch: 75%; }
 .jump { display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--edge); border-radius: .5rem; overflow: hidden; }
 .jump button { min-height: 3rem; border: 0; background: none; font-weight: 600; }
 .jump button + button { border-left: 1.5px solid var(--edge); }
@@ -162,7 +176,6 @@ a.btn { display: inline-grid; place-items: center; text-decoration: none; }
 .tip h3 + p { margin-top: .1rem; }
 .tip p + p:not(.cite) { margin-top: .5rem; }
 .about ul + .intro { margin-top: 1.25rem; }
-.about .intro + ul { margin-top: .6rem; }
 .cite { margin-top: .15rem; font-size: .875rem; color: var(--soft); }
 .cite a { display: inline-block; padding: .2rem 0; text-decoration-color: var(--edge); }
 .scale { width: 100%; margin-top: .75rem; border-collapse: collapse; font-size: 1rem; line-height: 1.35; }
@@ -234,17 +247,18 @@ a.btn { display: inline-grid; place-items: center; text-decoration: none; }
   a { text-decoration: none; }
 
   /* The family plan prints as its own two pages: a sheet for the wall, then cards to cut out. */
-  @page { margin: 12mm; }
+  @page { margin: 10mm 12mm; }
   [data-view='plan'] .page { display: none; }
   [data-view='plan'] #print-area { display: block; color: #000; font-size: 11pt; line-height: 1.3; }
   .sheet h1 { font-size: 24pt; line-height: 1; font-weight: 800; font-stretch: 75%; margin-bottom: 2mm; }
-  .sheet h2 { font-size: 13pt; margin: 5mm 0 1mm; }
+  .sheet h2 { font-size: 13pt; margin: 3.5mm 0 .8mm; }
   .sheet table { width: 100%; border-collapse: collapse; }
-  .sheet th, .sheet td { padding: 1.4mm 3mm 1.4mm 0; border-top: .3mm solid #999; text-align: left; vertical-align: bottom; font-weight: 400; overflow-wrap: anywhere; }
+  .sheet th, .sheet td { padding: .9mm 3mm .9mm 0; border-top: .3mm solid #999; text-align: left; vertical-align: bottom; font-weight: 400; overflow-wrap: anywhere; }
   .sheet th { width: 42%; }
   .sheet td { font-weight: 700; }
   .notes { white-space: pre-wrap; margin-bottom: 3mm; }
   .fill { display: inline-block; width: 100%; height: 5mm; border-bottom: .3mm solid #000; }
+  .sheet td .fill { height: 4.4mm; }
   td .fill { border: 0; }
   .pockets { break-before: page; display: grid; grid-template-columns: 90mm 90mm; gap: 0; align-items: start; }
   .pocket { break-inside: avoid; height: 100%; padding: 4mm; border: .3mm dashed #777; font-size: 8.5pt; line-height: 1.2; }

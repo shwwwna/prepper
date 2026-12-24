@@ -1,6 +1,10 @@
 // Uses the built app the way a person would, in a real browser. Run with `npm run check`.
 import assert from 'node:assert/strict';
 import { serve, browser } from './serve.mjs';
+import { strings } from './strings.mjs';
+import { TAGLISH } from '../src/lib/taglish.js';
+import { AID } from '../src/lib/aid.js';
+import { GUIDE } from '../src/lib/guide.js';
 
 const site = await serve();
 const b = await browser();
@@ -19,7 +23,7 @@ const text = async (sel) => { await settle(); return p.locator(sel).innerText();
 const days = () => text('#days');
 const saved = () => p.evaluate(() => JSON.parse(localStorage.getItem('prepper-v1')));
 const go = async (name) => {
-  if (['Stock', 'Go bag', 'To buy'].includes(name)) { await p.locator('#tabs a', { hasText: 'Supplies' }).click(); await p.locator('#sub a', { hasText: name }).click(); } else await p.locator('#tabs a', { hasText: name }).click();
+  if (['Stock', 'Go bag', 'To buy', 'Buy once'].includes(name)) { await p.locator('#tabs a', { hasText: 'Supplies' }).click(); await p.locator('#sub a', { hasText: name }).click(); } else await p.locator('#tabs a', { hasText: name }).click();
   await settle();
 };
 const hours = (h) => new Date(Date.now() + h * 3600e3).toISOString();
@@ -63,6 +67,14 @@ await step('typing nonsense changes nothing', async () => {
   await p.fill('#h-water-in', 'abc'); await p.press('#h-water-in', 'Enter');
   await settle();
   assert.equal(await p.inputValue('#h-water-in'), '54');
+});
+await step('an item opened right after typing a number stays open', async () => {
+  for (let i = 1; i <= 15; i++) {
+    await p.fill('#h-soap-in', String(i)); await p.click('#s-soap'); await settle();
+    assert.ok(await p.locator('[data-id=soap] details').evaluate((d) => d.open), `closed by itself on try ${i}`);
+    await p.click('#s-soap'); await settle();
+  }
+  await p.fill('#h-soap-in', '0'); await p.locator('#h-soap-in').blur();
 });
 await step('an expiry date and your own price are kept', async () => {
   await p.click('#s-rice');
@@ -137,11 +149,13 @@ await step('the plan prints with what was typed and lines for the rest', async (
   assert.ok(await p.locator('#print-area .fill').count() > 5);
   await p.emulateMedia({ media: 'print' });
   assert.ok(await p.locator('#print-area').isVisible() && await p.locator('.page').isHidden());
+  for (const format of ['A4', 'Letter']) assert.equal((await p.pdf({ format })).toString('latin1').match(/\/Type\s*\/Page\b/g).length, 2, `${format} pages`);
   await p.emulateMedia({ media: 'screen' });
 });
 await step('the guide opens every hazard, and each step has a source link', async () => {
   await go('Guide');
   assert.equal(await p.locator('.menu a').count(), 6);
+  assert.equal(await p.locator('.grid a').count(), AID.length);
   for (const id of ['typhoon', 'quake', 'volcano', 'outage', 'elnino', 'lanina']) {
     await p.click(`a[href="#guide/${id}"]`); await p.locator('#before').waitFor();
     const tips = await p.locator('.tip').count();
@@ -154,6 +168,76 @@ await step('the guide opens every hazard, and each step has a source link', asyn
   await settle();
   assert.equal(await p.evaluate(() => document.activeElement.id), 'during');
   assert.equal(await p.title(), 'Earthquake and tsunami, Prepper');
+});
+await step('first aid: numbered steps, a 911 button where it counts, and sources', async () => {
+  for (const a of AID) {
+    await go('Guide'); await p.click(`.grid a[href="#guide/${a.id}"]`);
+    await p.locator('h2.title', { hasText: a.name }).waitFor();
+    assert.equal(await p.locator('.aid li').count(), a.parts.reduce((n, [, , lines]) => n + lines.length, 0));
+    assert.equal(await p.locator('.call a[href="tel:911"]').count(), a.call ? 1 : 0);
+    assert.ok(await p.locator('.about a[href^="https://"]').count() > 0);
+  }
+  await go('Guide'); await p.click('a[href="#guide/choking"]'); await p.click('.menu--links a');
+  assert.equal(await text('h2.title'), 'Not breathing');
+});
+await step('buy once: tick, add your own, copy what is left', async () => {
+  await go('Buy once');
+  const before = await saved();
+  await p.locator('label:has(#o-tarp)').click();
+  await p.locator('label:has(#o-b-whistle)').click(); await settle();
+  let s = await saved();
+  assert.equal(s.have.tarp, 1); assert.equal(s.bag['b-whistle'], true); assert.equal(s.spent, before.spent);
+  await p.click('#ownform .btn');
+  assert.equal(await text('#own-err'), 'Enter what to buy.');
+  await p.fill('#own-name', '<i>Water</i> filter'); await p.fill('#own-price', '1,250'); await p.click('#ownform .btn'); await settle();
+  s = await saved();
+  assert.deepEqual({ ...s.own[0], id: '' }, { id: '', name: '<i>Water</i> filter', price: 1250, done: false });
+  assert.match(await text('main'), /<i>Water<\/i> filter\n₱1,250/);
+  assert.match(await text('.tally'), /^2 of \d+ ticked/);
+  await p.click('#copyonce'); await p.locator('#toast', { hasText: 'List copied' }).waitFor();
+  const list = await p.evaluate(() => navigator.clipboard.readText());
+  assert.match(list, /^To buy once, ₱[\d,]+\n/); assert.match(list, /- <i>Water<\/i> filter, ₱1,250/); assert.doesNotMatch(list, /Tarpaulin|Whistle/);
+  await go('To buy'); assert.match(await text('main'), /<i>Water<\/i> filter/);
+  await go('Go bag'); assert.ok(await p.isChecked('#k-b-whistle'));
+  await go('Buy once');
+  await p.click(`#delo-${s.own[0].id}`); await p.click('#undo'); await settle();
+  assert.equal((await saved()).own.length, 1);
+  await p.locator('label:has(#o-tarp)').click(); await p.locator('label:has(#o-b-whistle)').click(); await p.click(`#delo-${s.own[0].id}`); await settle();
+  assert.deepEqual(await saved(), before);
+});
+await step('Taglish reaches every screen, and stays after a reload', async () => {
+  // Sources keep their own titles. Any other English sentence that should have changed, as a pattern: {values} can be anything.
+  const english = strings().filter((s) => TAGLISH[s] !== s && s.replace(/\{\w+\}/g, '').length > 6 && !/^\{[^}]+\}\W*$/.test(s)).map((s) => `^${s.replace(/<[^>]+>/g, '').replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{\w+\}/g, '.+')}$`);
+  const left = (where) => p.evaluate(([list, at]) => {
+    const all = list.map((s) => new RegExp(s));
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, (n) => (n.parentElement.closest('script, style, noscript, .about a, .cite a') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT));
+    const seen = [document.title.replace(/, Prepper$/, '')];
+    while (walk.nextNode()) seen.push(walk.currentNode.data.trim());
+    for (const e of document.querySelectorAll('[aria-label], [placeholder]')) seen.push(e.getAttribute('aria-label') || '', e.placeholder || '');
+    return seen.filter((s) => s && all.some((re) => re.test(s))).map((s) => `${at}: ${s}`);
+  }, [english, where]);
+  site.api.now = answer();
+  await go('Stock');
+  assert.ok((await left('Stock')).length > 40, 'the check itself finds English');
+  await p.click('#lang'); await settle();
+  try {
+  const found = [];
+  const pages = ['stock', 'bag', 'buy', 'once', 'plan', 'guide', 'alerts', 'home', ...[...AID, ...GUIDE].map((x) => `guide/${x.id}`)];
+  await p.setViewportSize({ width: 320, height: 640 });
+  for (const at of pages) {
+    await p.evaluate((h) => { location.hash = h; }, at); await settle();
+    if (at === 'plan') await p.click('#print');
+    if (at === 'alerts') await p.locator('#again', { hasText: 'I-check ulit' }).waitFor();
+    found.push(...await left(at));
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${at} scrolls sideways`);
+  }
+  assert.deepEqual(found, []);
+  assert.equal(await p.evaluate(() => document.documentElement.lang), 'fil');
+  await p.reload(); await settle();
+  assert.equal(await text('#lang'), 'English');
+  } finally { await p.setViewportSize({ width: 390, height: 844 }); await p.click('#lang'); await settle(); }
+  assert.equal(await text('#tabs a[data-tab=guide]'), 'Guide');
+  assert.equal(await text('#tabs a[data-tab=home]'), 'Household');
 });
 await step('alerts: nothing in force, one in force, one unread, feed down, server down, old copy', async () => {
   const main = async (re) => { await p.locator('main', { hasText: re }).waitFor(); return text('main'); };
@@ -217,7 +301,7 @@ await step('everything is still there after a reload, and with no signal', async
 });
 await step('nothing is wider than a small phone, and every control is big enough to tap', async () => {
   await p.setViewportSize({ width: 320, height: 640 });
-  for (const t of ['Stock', 'Go bag', 'To buy', 'Plan', 'Guide', 'Alerts', 'Household']) {
+  for (const t of ['Stock', 'Go bag', 'To buy', 'Buy once', 'Plan', 'Guide', 'Alerts', 'Household']) {
     await go(t);
     assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${t} scrolls sideways`);
     const small = await p.evaluate(() => [...document.querySelectorAll('button, summary, .check, .tabs a')].filter((e) => e.checkVisibility() && e.getBoundingClientRect().height < 31).map((e) => e.id || e.textContent));

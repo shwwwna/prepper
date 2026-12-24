@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, BAG, RISKS, GROUPS, BAG_GROUPS } from '../src/lib/items.js';
-import { blank, normalize, stock, bag, cover, shopping, bought, expiring, calendar, addDays, addMonths, familyText, numbersFor, jobsFor, NUMBERS, JOBS } from '../src/lib/plan.js';
+import { blank, normalize, stock, bag, cover, shopping, bought, onceList, tickOnce, expiring, calendar, addDays, addMonths, familyText, numbersFor, jobsFor, NUMBERS, JOBS } from '../src/lib/plan.js';
 
 const homes = [
   { adults: 1, children: 0, babies: 0, dogs: 0, cats: 0 },
@@ -159,4 +159,47 @@ test('the message for the group chat leaves out what is empty', () => {
 test('a half-typed year is not kept as an expiry date', () => {
   const s = normalize({ exp: { rice: '0002-05-17', eggs: '2027-05-17' } });
   assert.equal(s.exp.rice, undefined);
+});
+
+test('the Buy once list is gear only, and ticking all of it finishes that part of the shopping', () => every((s) => {
+  s.own = [{ id: 'o-a', name: 'Water filter', price: 900, done: false }, { id: 'o-b', name: 'Ladder', price: 0, done: false }];
+  const start = onceList(s);
+  assert.equal(start.done, 0);
+  assert.ok(start.rows.length > 10 && start.cost > 900);
+  const once = new Set([...ITEMS, ...BAG].filter((i) => i.once).map((i) => i.id));
+  for (const i of ITEMS) if (i.once) assert.ok(!i.expires && !i.daily && !i.kcal, `${i.id} runs out`);
+  const days = cover(s).days;
+  const money = shopping(s);
+  const listed = [...money.now, ...money.later].filter((r) => once.has(r.id) || r.kind === 'own').reduce((sum, r) => sum + r.cost, 0);
+  assert.ok(Math.abs(listed - start.cost) < 0.01, `To buy says ${listed}, Buy once says ${start.cost}`);
+  for (const r of start.rows) tickOnce(s, r.id, true);
+  assert.deepEqual([onceList(s).done, onceList(s).cost], [start.rows.length, 0]);
+  const after = shopping(s);
+  assert.ok(![...after.now, ...after.later].some((r) => once.has(r.id) || r.kind === 'own'));
+  assert.equal(cover(s).days, days);
+  assert.equal(s.spent, blank().spent, 'ticking is not spending');
+  for (const r of start.rows) tickOnce(s, r.id, false);
+  assert.deepEqual(onceList(s), start);
+}));
+
+test('left out things are not on the Buy once list, and unknown ids do nothing', () => {
+  const s = blank();
+  s.off = { ...s.off, tarp: true };
+  assert.ok(!onceList(s).rows.some((r) => r.id === 'tarp'));
+  const before = JSON.stringify(s);
+  tickOnce(s, 'tarp', true); tickOnce(s, 'nothing', true); tickOnce(s, '__proto__', true);
+  assert.equal(JSON.stringify(s), before);
+});
+
+test('things people add are bought from the payday list and survive being saved', () => {
+  const s = blank();
+  s.own = [{ id: 'o-a', name: 'Water filter', price: 10, done: false }];
+  s.budget = 99999;
+  const row = shopping(s).now.find((r) => r.id === 'o-a');
+  bought(s, row);
+  assert.equal(s.own[0].done, true);
+  assert.ok(s.spent >= 10);
+  assert.deepEqual(normalize(JSON.parse(JSON.stringify(s))), s);
+  const junk = normalize({ own: [null, { name: ' ' }, { id: '"><b>', name: 'x'.repeat(99), price: -4, done: 'yes' }, { id: 'o-z', name: 'A' }, { id: 'o-z', name: 'B' }] }).own;
+  assert.deepEqual(junk, [{ id: 'o-2', name: 'x'.repeat(60), price: 0, done: false }, { id: 'o-z', name: 'A', price: 0, done: false }]);
 });

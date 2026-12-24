@@ -1,5 +1,6 @@
 // Alerts and official pages. The live part comes from /api/now (worker/index.js). The last good answer
 // is kept on the device, and the page always says when it was checked.
+import { t } from '../lib/lang.js';
 import { esc, away } from './html.js';
 
 const KEY = 'prepper-now';
@@ -31,7 +32,7 @@ export async function loadNow(redraw) {
 }
 export const isStale = () => !now || Date.now() - Date.parse(now.at) > 5 * 60e3;
 
-const OFFICIAL = [
+export const OFFICIAL = [
   ['Weather, from PAGASA', [
     ['Typhoon bulletin and wind signals', 'https://bagong.pagasa.dost.gov.ph/tropical-cyclone/severe-weather-bulletin'],
     ['Storm surge forecast', 'https://bagong.pagasa.dost.gov.ph/tropical-cyclone/forecast-storm-surge'],
@@ -55,30 +56,30 @@ function alertsPart() {
   const age = now ? Date.now() - Date.parse(now.at) : Infinity;
   const fresh = age < FRESH;
   const p = now?.pagasa;
-  if (!now) return busy ? '<p class="intro">Checking PAGASA now.</p>' : '<p class="note">Could not check. You may have no signal, or the service is down. Listen to the radio, or ask your barangay.</p>';
+  if (!now) return busy ? `<p class="intro">${t('Checking PAGASA now.')}</p>` : `<p class="note">${t('Could not check. You may have no signal, or the service is down. Listen to the radio, or ask your barangay.')}</p>`;
   const live = p.ok ? p.alerts.filter((a) => !(Date.parse(a.expires) < Date.now())) : [];
-  const old = !fresh ? `<p class="note">${failed ? 'Could not check for newer alerts. ' : ''}This is from ${when(now.at)}, so there may be new alerts it does not show. Listen to the radio, or ask your barangay.</p>` : '';
-  const down = !p.ok ? '<p class="note">PAGASA’s alert feed did not answer. Open its own pages below.</p>' : '';
-  const missing = p.ok && p.missing ? `<p class="note">${p.missing === 1 ? 'One alert' : `${p.missing} alerts`} could not be opened, so this list may not be complete. Check PAGASA’s own pages below.</p>` : '';
-  const none = fresh && p.ok && !p.missing && !live.length ? '<p class="intro"><b>No flood advisory in force in this feed.</b> It does not carry every warning, so check the typhoon bulletin below too.</p>' : '';
+  const old = !fresh ? `<p class="note">${failed ? `${t('Could not check for newer alerts.')} ` : ''}${t('This is from {time}, so there may be new alerts it does not show. Listen to the radio, or ask your barangay.', { time: when(now.at) })}</p>` : '';
+  const down = !p.ok ? `<p class="note">${t('PAGASA’s alert feed did not answer. Open its own pages below.')}</p>` : '';
+  const missing = p.ok && p.missing ? `<p class="note">${p.missing === 1 ? t('One alert could not be opened, so this list may not be complete. Check PAGASA’s own pages below.') : t('{n} alerts could not be opened, so this list may not be complete. Check PAGASA’s own pages below.', { n: p.missing })}</p>` : '';
+  const none = fresh && p.ok && !p.missing && !live.length ? `<p class="intro"><b>${t('No flood advisory in force in this feed.')}</b> ${t('It does not carry every warning, so check the typhoon bulletin below too.')}</p>` : '';
   return `${old}${down}${missing}${none}
     ${live.length ? `<ul>${live.map((a) => `<li class="tip"><h3>${esc(a.event)}${a.region ? `: ${esc(a.region)}` : ''}</h3>
       ${a.areas.length ? `<p>${esc(a.areas.join(', '))}</p>` : ''}${a.instruction ? `<p>${esc(a.instruction)}</p>` : ''}
-      <p class="cite">Issued ${when(a.sent)}${Number.isNaN(Date.parse(a.expires)) ? '' : `, until ${when(a.expires)}`}</p>
-      ${a.detail.length ? `<details><summary>Full advisory</summary><div class="more">${a.detail.map((d) => `<p>${esc(d)}</p>`).join('')}</div></details>` : ''}</li>`).join('')}</ul>` : ''}
-    <p class="src">${busy ? 'Checking now.' : `Checked ${when(now.at)}, Philippine time.`}${p.ok && p.updated ? ` PAGASA last added to this feed on ${day(p.updated)}.` : ''}</p>`;
+      <p class="cite">${Number.isNaN(Date.parse(a.expires)) ? t('Issued {time}', { time: when(a.sent) }) : t('Issued {time}, until {end}', { time: when(a.sent), end: when(a.expires) })}</p>
+      ${a.detail.length ? `<details><summary>${t('Full advisory')}</summary><div class="more">${a.detail.map((d) => `<p>${esc(d)}</p>`).join('')}</div></details>` : ''}</li>`).join('')}</ul>` : ''}
+    <p class="src">${busy ? t('Checking now.') : t('Checked {time}, Philippine time.', { time: when(now.at) })}${p.ok && p.updated ? ` ${t('PAGASA last added to this feed on {date}.', { date: day(p.updated) })}` : ''}</p>`;
 }
 
 function quakesPart() {
   const u = now?.usgs;
   if (!u) return '';
-  if (!u.ok) return '<p class="intro">The earthquake list did not load. Open the PHIVOLCS page above.</p>';
-  return `<ul>${u.quakes.map((q) => `<li class="tip quake"><b class="mag">${q.mag.toFixed(1)}</b><div><h3>${esc(q.place)}</h3><p>${when(q.time)}, ${q.depth} km deep</p></div></li>`).join('') || '<li class="tip">None in the last 30 days.</li>'}</ul>
-    <p class="src">Magnitude 4.5 and up in and around the Philippines, last 30 days, from the ${away('https://earthquake.usgs.gov/earthquakes/map/', 'US Geological Survey')}. Its numbers can differ a little from PHIVOLCS, which is the official source here. This list never tells you if a tsunami is coming. After a strong shake on the coast, go to high ground.</p>`;
+  if (!u.ok) return `<p class="intro">${t('The earthquake list did not load. Open the PHIVOLCS page above.')}</p>`;
+  return `<ul>${u.quakes.map((q) => `<li class="tip quake"><b class="mag">${q.mag.toFixed(1)}</b><div><h3>${esc(q.place)}</h3><p>${t('{time}, {n} km deep', { time: when(q.time), n: q.depth })}</p></div></li>`).join('') || `<li class="tip">${t('None in the last 30 days.')}</li>`}</ul>
+    <p class="src">${t('Magnitude 4.5 and up in and around the Philippines, last 30 days, from the {link}. Its numbers can differ a little from PHIVOLCS, which is the official source here. This list never tells you if a tsunami is coming. After a strong shake on the coast, go to high ground.', { link: away('https://earthquake.usgs.gov/earthquakes/map/', 'US Geological Survey') })}</p>`;
 }
 
-export const viewAlerts = () => `<section><h2>PAGASA flood advisories</h2>${alertsPart()}
-      <button type="button" class="btn btn--quiet" id="again" data-act="again">${busy ? 'Checking' : 'Check again'}</button></section>
-    <section class="group"><h2>Official pages</h2><p class="intro">For evacuation, your barangay and city decide. These pages need a signal.</p>
-      ${OFFICIAL.map(([name, links]) => `<h3 class="sub">${name}</h3><ul class="menu menu--links">${links.map(([t, url]) => `<li>${away(url, t)}</li>`).join('')}</ul>`).join('')}</section>
-    <section class="group"><h2>Recent earthquakes</h2>${quakesPart() || '<p class="intro">Not loaded yet.</p>'}</section>`;
+export const viewAlerts = () => `<section><h2>${t('PAGASA flood advisories')}</h2>${alertsPart()}
+      <button type="button" class="btn btn--quiet" id="again" data-act="again">${busy ? t('Checking') : t('Check again')}</button></section>
+    <section class="group"><h2>${t('Official pages')}</h2><p class="intro">${t('For evacuation, your barangay and city decide. These pages need a signal.')}</p>
+      ${OFFICIAL.map(([name, links]) => `<h3 class="sub">${t(name)}</h3><ul class="menu menu--links">${links.map(([text, url]) => `<li>${away(url, t(text))}</li>`).join('')}</ul>`).join('')}</section>
+    <section class="group"><h2>${t('Recent earthquakes')}</h2>${quakesPart() || `<p class="intro">${t('Not loaded yet.')}</p>`}</section>`;

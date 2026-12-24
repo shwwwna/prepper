@@ -1,6 +1,7 @@
 // The sums behind the planner: how much a home needs, how long its stock lasts, what to buy next.
 // No page code here, so test/plan.test.js can check it directly.
 import { ITEMS, BAG, RISKS, KCAL, eaters, people, pets } from './items.js';
+import { t } from './lang.js';
 
 export const KEY = 'prepper-v1';
 const EPS = 1e-9;
@@ -13,6 +14,7 @@ export const blank = () => ({
   risks: ['typhoon', 'quake', 'outage'],
   have: {}, exp: {}, price: {}, off: {}, bag: {},
   meds: [],
+  own: [], // things the person added to the Buy once list
   budget: 500,
   spent: 0,
   family: { near: '', far: '', evac: '', route: '', kin: '', notes: '', numbers: {}, jobs: {}, others: [], at: '' },
@@ -52,13 +54,13 @@ export const jobsFor = (s) => JOBS.filter(wanted(s.home));
 export function familyText(s) {
   const f = s.family;
   const part = (title, lines) => (lines.length ? [title, ...lines, ''] : []);
-  return ['Our family emergency plan', '',
-    ...part('Where to meet', PLACES.filter((p) => f[p.id]).map((p) => `- ${p.name}: ${f[p.id]}`)),
-    ...part('Numbers', ['- Police, fire, ambulance, rescue: 911', '- Red Cross: 143',
-      ...numbersFor(s).filter((n) => f.numbers[n.id] || (n.id === 'kin' && f.kin)).map((n) => `- ${n.id === 'kin' && f.kin ? `${f.kin}, our contact far away` : n.name}: ${f.numbers[n.id] || 'number not added'}`),
+  return [t('Our family emergency plan'), '',
+    ...part(t('Where to meet'), PLACES.filter((p) => f[p.id]).map((p) => `- ${t(p.name)}: ${f[p.id]}`)),
+    ...part(t('Numbers'), [`- ${t('Police, fire, ambulance, rescue')}: 911`, `- ${t('Red Cross')}: 143`,
+      ...numbersFor(s).filter((n) => f.numbers[n.id] || (n.id === 'kin' && f.kin)).map((n) => `- ${n.id === 'kin' && f.kin ? t('{name}, our contact far away', { name: f.kin }) : t(n.name)}: ${f.numbers[n.id] || t('number not added')}`),
       ...f.others.map((o) => `- ${o.name}: ${o.phone}`)]),
-    ...part('Who does what', jobsFor(s).filter((j) => f.jobs[j.id]).map((j) => `- ${j.name}: ${f.jobs[j.id]}`)),
-    ...part('Health notes', f.notes ? [f.notes] : []),
+    ...part(t('Who does what'), jobsFor(s).filter((j) => f.jobs[j.id]).map((j) => `- ${t(j.name)}: ${f.jobs[j.id]}`)),
+    ...part(t('Health notes'), f.notes ? [f.notes] : []),
   ].join('\n').trim();
 }
 
@@ -85,6 +87,7 @@ export function normalize(raw) {
     const id = /^m-[a-z0-9]{1,20}$/.test(m.id) ? m.id : `m-${i}`;
     return { id, name: m.name.trim().slice(0, 60), perDay: num(m.perDay, 0.1, 50, 1), have: num(m.have, 0, 9999, 0), price: num(m.price, 0, 99999, 0), exp: isDate(m.exp) ? m.exp : '' };
   });
+  b.own = (Array.isArray(r.own) ? r.own : []).slice(0, 60).map((o, i) => ({ id: /^o-[a-z0-9]{1,20}$/.test(o?.id) ? o.id : `o-${i}`, name: words(o?.name, 60).trim(), price: num(o?.price, 0, 99999, 0), done: o?.done === true })).filter((o, i, all) => o.name && all.findIndex((x) => x.id === o.id) === i);
   for (const id of ids) {
     const have = num(obj(r.have)[id], 0, 99999, 0);
     if (have) b.have[id] = have;
@@ -132,14 +135,14 @@ export function cover(s) {
   const water = rows.find((r) => r.id === 'water');
   const kcal = rows.reduce((t, r) => t + (r.kcal || 0) * r.have, 0);
   const parts = [
-    { id: 'water', name: 'Drinking water', days: water.have / water.perDay },
-    { id: 'food', name: 'Food', days: kcal / (KCAL * eaters(s.home)) },
+    { id: 'water', name: t('Drinking water'), days: water.have / water.perDay },
+    { id: 'food', name: t('Food'), days: kcal / (KCAL * eaters(s.home)) },
   ];
   const formula = rows.find((r) => r.id === 'formula');
-  if (formula && !formula.off) parts.push({ id: 'formula', name: 'Infant formula', days: formula.have / formula.perDay });
+  if (formula && !formula.off) parts.push({ id: 'formula', name: t('Infant formula'), days: formula.have / formula.perDay });
   if (s.meds.length) {
     const first = s.meds.reduce((a, m) => (m.have / m.perDay < a.have / a.perDay ? m : a));
-    parts.push({ id: 'meds', name: s.meds.length > 1 ? `Medicine (${first.name} first)` : first.name, days: first.have / first.perDay });
+    parts.push({ id: 'meds', name: s.meds.length > 1 ? t('Medicine ({name} first)', { name: first.name }) : first.name, days: first.have / first.perDay });
   }
   for (const p of parts) p.whole = Math.floor(p.days + EPS);
   const least = parts.reduce((a, p) => (p.days < a.days - EPS ? p : a));
@@ -179,6 +182,7 @@ export function shopping(s) {
     if (b.off || b.done || !b.price) continue;
     queue.push({ stage: gear[b.stage] + 1, id: b.id, kind: 'bag', name: b.name, n: b.n, each: b.price * b.n, packs: 1 });
   }
+  for (const o of s.own) if (!o.done) queue.push({ stage: gear.gear, id: o.id, kind: 'own', name: o.name, each: o.price, packs: 1 });
   queue.sort((a, b) => a.stage - b.stage); // stable, so the order above holds within a stage
 
   let left = Math.max(0, s.budget - s.spent);
@@ -202,9 +206,32 @@ export function shopping(s) {
 /** Record a bought row from the shopping list. */
 export function bought(s, row) {
   if (row.kind === 'bag') s.bag[row.id] = true;
+  else if (row.kind === 'own') { const o = s.own.find((x) => x.id === row.id); if (o) o.done = true; }
   else if (row.kind === 'med') { const m = s.meds.find((x) => x.id === row.id); if (m) m.have = round(m.have + row.packs * row.pack); }
   else s.have[row.id] = round((s.have[row.id] || 0) + row.packs * row.pack);
   s.spent = round(s.spent + row.cost);
+}
+
+/** Things bought once and kept: gear for the house and the go bag, and what the person added. */
+export function onceList(s) {
+  const early = { core: 0, gear: 1, late: 2 };
+  const row = (r, where, n, left) => ({ id: r.id, where, name: r.name, n, left, each: r.price, cost: round(left * r.price), done: !left, order: early[r.stage] ?? 0 });
+  const rows = [
+    ...stock(s).filter((r) => r.once && !r.off).map((r) => row(r, 'house', r.need, upTo(Math.max(0, r.need - r.have)))),
+    ...bag(s).filter((r) => r.once && !r.off).map((r) => row(r, 'bag', r.n, r.done ? 0 : r.n)),
+    ...s.own.map((o) => row(o, 'own', 1, o.done ? 0 : 1)),
+  ].sort((a, b) => a.order - b.order);
+  return { rows, done: rows.filter((r) => r.done).length, cost: round(rows.reduce((sum, r) => sum + r.cost, 0)) };
+}
+
+/** Tick or untick one row of that list. It changes the same stock and go bag as the other screens, but not the budget. */
+export function tickOnce(s, id, on) {
+  const row = onceList(s).rows.find((r) => r.id === id);
+  if (!row) return;
+  if (row.where === 'own') s.own.find((o) => o.id === id).done = on;
+  else if (row.where === 'bag') { if (on) s.bag[id] = true; else delete s.bag[id]; }
+  else if (on) s.have[id] = Math.max(row.n, s.have[id] || 0);
+  else delete s.have[id];
 }
 
 // Dates are plain YYYY-MM-DD strings in the person's own time zone.
