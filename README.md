@@ -53,6 +53,8 @@ npm run images   # redraws the icons and the link preview
 | Look, light and dark | `src/styles/site.css` |
 | Offline | `src/sw.template.js`, filled in by `astro.config.mjs` after each build |
 
+The saved copy always opens first, so a new release shows the second time someone opens the app. The worker saves a release whole or not at all.
+
 Never rename an `id` in `items.js`, or in `PLACES`, `NUMBERS` and `JOBS` in `plan.js`. People's answers are saved under them.
 
 Before changing a step in the guide or in first aid, read its source again. `npm test` fails if a step has no source.

@@ -1,9 +1,27 @@
 // Generated into dist/sw.js by the service-worker integration in astro.config.mjs.
 const CACHE = 'prepper-__VERSION__';
 const URLS = __URLS__;
+const PARTS = __PARTS__; // the script and styles this version of the page asks for
+
+const get = (url) => fetch(url, { cache: 'no-cache' }).then((res) => { if (!res.ok) throw new Error(`${res.status} ${url}`); return res; });
+
+// Save one whole version, or nothing. For a minute after a release some servers still answer with
+// the old page. Saved beside the new files, it would never open without a signal.
+async function save() {
+  const files = await Promise.all(URLS.map(async (url) => [url, await get(url)]));
+  const page = await files.find(([url]) => url === '/')[1].clone().text();
+  if (!PARTS.every((part) => page.includes(part))) throw new Error('The page is from another version');
+  const cache = await caches.open(CACHE);
+  await Promise.all(files.map(([url, res]) => cache.put(url, res)));
+}
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(URLS)).then(() => self.skipWaiting()));
+  event.waitUntil((async () => {
+    for (let left = 4; ; left--) {
+      try { await save(); break; } catch (e) { if (!left) throw e; await new Promise((ok) => setTimeout(ok, 5000)); }
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
@@ -14,27 +32,17 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// The page: network first, but only for 3 seconds. After a storm the signal is often there and
-// useless, and waiting on it would be worse than opening the saved copy. Other files: cache first.
+// The saved copy opens first, always. After a storm the signal is often there and useless: a new page
+// could arrive and its script never would. A new version is saved in the background for the next visit.
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   // Alerts always come from the network. The page keeps its own copy and says how old it is.
   if (new URL(req.url).pathname.startsWith('/api/')) return;
-  if (req.mode === 'navigate') {
-    const saved = () => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('/'));
-    event.respondWith((async () => {
-      const network = fetch(req);
-      network.catch(() => {});
-      try {
-        const res = await Promise.race([network, new Promise((_, no) => setTimeout(no, 3000, new Error('slow')))]);
-        if (res.ok) return res;
-        return (await saved()) || res;
-      } catch {
-        return (await saved()) || network;
-      }
-    })());
-    return;
-  }
-  event.respondWith(caches.match(req).then((hit) => hit || fetch(req)));
+  const page = req.mode === 'navigate';
+  event.respondWith(caches.match(req, { ignoreSearch: page }).then((hit) => hit || fetch(req).catch(async (e) => {
+    const home = page && await caches.match('/');
+    if (home) return home;
+    throw e;
+  })));
 });

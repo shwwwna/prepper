@@ -29,6 +29,25 @@ const go = async (name) => {
 const hours = (h) => new Date(Date.now() + h * 3600e3).toISOString();
 const answer = (more = {}) => ({ at: hours(0), pagasa: { ok: true, updated: hours(-2), missing: 0, alerts: [], ...more }, usgs: { ok: true, quakes: [{ mag: 5, place: '9 km SSE of Bukid, Philippines', time: hours(-30), depth: 204, url: '' }] } });
 
+// Runs beside the other steps, because the offline worker waits 5 seconds before it tries again.
+const release = (async () => {
+  const at = await serve();
+  const c = await b.newContext(); c.setDefaultTimeout(5000);
+  const q = await c.newPage();
+  const files = () => q.evaluate(async () => (await Promise.all((await caches.keys()).map(async (k) => (await (await caches.open(k)).keys()).length))).join());
+  const old = '<!doctype html><title>Old</title><script type="module" src="/_astro/old.js"></script>';
+  at.api.page = (worker) => worker && old; // the page is new, but the server the worker reaches is not
+  await q.goto(at.url); await q.waitForTimeout(1500);
+  const during = await files();
+  at.api.page = null;
+  await q.evaluate(() => navigator.serviceWorker.ready); // it tries again by itself
+  const after = await files();
+  at.api.page = () => old; // a newer page arrives, and its script never does
+  await q.reload(); const title = await q.title(); const tabs = await q.locator('#tabs a').count();
+  await c.close(); at.close();
+  return { during, after, title, tabs };
+})().catch((e) => ({ error: e.message }));
+
 await p.goto(site.url);
 await step('a first visit asks who lives at home', async () => {
   assert.equal(await days(), '?');
@@ -320,6 +339,13 @@ await step('a first visit can open the guide without setting anything up', async
   assert.equal(await q.evaluate(() => JSON.parse(localStorage.getItem('prepper-v1')).home.adults), 5);
   assert.ok(await q.locator('#sub').isVisible());
   await other.close(); again.close();
+});
+await step('a release in progress never leaves a broken offline copy or a blank page', async () => {
+  const { during, after, title, tabs, error } = await release;
+  assert.equal(error, undefined);
+  assert.equal(during, '', 'saved files from two versions');
+  assert.match(after, /^1\d$/);
+  assert.match(title, /Prepper/); assert.equal(tabs, 5);
 });
 await step('no errors in the console', async () => assert.deepEqual(errors.filter((e) => !/ERR_INTERNET_DISCONNECTED/.test(e)), []));
 await b.close();

@@ -24,8 +24,11 @@ function serviceWorker() {
           hash.update(rel).update(await readFile(join(root, rel)));
           urls.push('/' + rel.replace(/(^|\/)index\.html$/, '$1'));
         }
+        const page = await readFile(join(root, 'index.html'), 'utf8');
+        const parts = urls.filter((url) => url.startsWith('/_astro/') && page.includes(url));
+        if (!parts.some((url) => url.endsWith('.js'))) throw new Error('The page names no script, so sw.js could not tell one version from another');
         const template = await readFile(new URL('./src/sw.template.js', import.meta.url), 'utf8');
-        await writeFile(join(root, 'sw.js'), template.replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__URLS__', JSON.stringify(urls)));
+        await writeFile(join(root, 'sw.js'), template.replace('__VERSION__', hash.digest('hex').slice(0, 12)).replace('__URLS__', JSON.stringify(urls)).replace('__PARTS__', JSON.stringify(parts)));
       },
     },
   };
