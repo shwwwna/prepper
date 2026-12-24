@@ -1,0 +1,16 @@
+{
+  "name": "Prepper: emergency planner for Filipino homes",
+  "short_name": "Prepper",
+  "description": "Work out how many days your home could last without shops, power or water, and what to buy next.",
+  "lang": "en-PH",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#c3ddd0",
+  "theme_color": "#c3ddd0",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

@@ -1,0 +1,24 @@
+// Serves dist/ for the browser checks and the image script.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+
+const types = { html: 'text/html; charset=utf-8', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2', webmanifest: 'application/manifest+json', png: 'image/png' };
+export async function serve() {
+  const server = createServer(async (req, res) => {
+    let path = new URL(req.url, 'http://x').pathname;
+    if (path.endsWith('/')) path += 'index.html';
+    try {
+      const body = await readFile(new URL(`../dist${path}`, import.meta.url));
+      res.writeHead(200, { 'content-type': types[path.split('.').pop()] || 'application/octet-stream' }).end(body);
+    } catch { res.writeHead(404).end(); }
+  });
+  await new Promise((ok) => server.listen(0, ok));
+  // 127.0.0.1, not localhost: the page does not register its service worker on localhost.
+  return { url: `http://127.0.0.1:${server.address().port}/`, close: () => { server.closeAllConnections(); server.close(); } };
+}
+export async function browser() {
+  const { createRequire } = await import('node:module');
+  let chromium;
+  try { ({ chromium } = createRequire(import.meta.url)('playwright')); } catch { console.error('These scripts need Playwright: npm install --no-save playwright && npx playwright install chromium'); process.exit(1); }
+  return chromium.launch();
+}
