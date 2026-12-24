@@ -15,13 +15,60 @@ export const blank = () => ({
   meds: [],
   budget: 500,
   spent: 0,
+  family: { near: '', far: '', evac: '', route: '', kin: '', notes: '', numbers: {}, jobs: {}, others: [], at: '' },
 });
+
+// The family plan. `id` is what people's answers are saved under, so never rename one.
+export const PLACES = [
+  { id: 'near', name: 'Right outside the home', hint: 'For a fire or after an earthquake.', eg: 'The gate of the basketball court' },
+  { id: 'far', name: 'If you cannot get home', hint: 'A place away from your street that everyone can walk to.', eg: 'Lola’s house, 12 Mabini St' },
+  { id: 'evac', name: 'Your evacuation center', hint: 'Ask your barangay which one is yours, and if it takes pets.', eg: 'San Roque Elementary School' },
+  { id: 'route', name: 'The way there, and a second way', hint: 'In case the first is flooded or blocked.', eg: 'Mabini St, or the back road past the chapel' },
+];
+export const NUMBERS = [
+  { id: 'kin', name: 'Relative who lives far away' },
+  { id: 'barangay', name: 'Barangay hall' },
+  { id: 'rescue', name: 'City or town rescue office' },
+  { id: 'health', name: 'Nearest hospital or health center' },
+  { id: 'school', name: 'School or daycare', needs: 'children' },
+  { id: 'electric', name: 'Electric company' },
+  { id: 'water', name: 'Water company' },
+];
+export const JOBS = [
+  { id: 'bag', name: 'Carry the go bag' },
+  { id: 'kids', name: 'Take care of the children', needs: 'children' },
+  { id: 'fetch', name: 'Fetch the children from school', needs: 'children' },
+  { id: 'help', name: 'Help whoever cannot move alone' },
+  { id: 'power', name: 'Turn off the main switch' },
+  { id: 'gas', name: 'Close the gas tank' },
+  { id: 'pets', name: 'Take the pets', needs: 'pets' },
+  { id: 'last', name: 'Count everyone and lock the door' },
+];
+const wanted = (h) => (x) => !x.needs || (x.needs === 'pets' ? pets(h) : h.children + h.babies) > 0;
+export const numbersFor = (s) => NUMBERS.filter(wanted(s.home));
+export const jobsFor = (s) => JOBS.filter(wanted(s.home));
+
+/** The plan as a message for the family group chat. Leaves out anything not filled in. */
+export function familyText(s) {
+  const f = s.family;
+  const part = (title, lines) => (lines.length ? [title, ...lines, ''] : []);
+  return ['Our family emergency plan', '',
+    ...part('Where to meet', PLACES.filter((p) => f[p.id]).map((p) => `- ${p.name}: ${f[p.id]}`)),
+    ...part('Numbers', ['- Police, fire, ambulance, rescue: 911', '- Red Cross: 143',
+      ...numbersFor(s).filter((n) => f.numbers[n.id] || (n.id === 'kin' && f.kin)).map((n) => `- ${n.id === 'kin' && f.kin ? `${f.kin}, our contact far away` : n.name}: ${f.numbers[n.id] || 'number not added'}`),
+      ...f.others.map((o) => `- ${o.name}: ${o.phone}`)]),
+    ...part('Who does what', jobsFor(s).filter((j) => f.jobs[j.id]).map((j) => `- ${j.name}: ${f.jobs[j.id]}`)),
+    ...part('Health notes', f.notes ? [f.notes] : []),
+  ].join('\n').trim();
+}
 
 const num = (v, min, max, fallback) => {
   const n = typeof v === 'string' && v.trim() === '' ? NaN : Number(v);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 };
-const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+// A year such as 0002 is a date someone was still typing.
+export const isDate = (s) => typeof s === 'string' && /^2\d{3}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
+const words = (v, max = 120) => (typeof v === 'string' ? v.slice(0, max) : '');
 const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 
 /** Turn anything (a saved copy, a restored file, junk) into a state that is safe to use. */
@@ -49,6 +96,12 @@ export function normalize(raw) {
   }
   b.budget = num(r.budget, 0, 999999, b.budget);
   b.spent = num(r.spent, 0, 999999, 0);
+  const f = obj(r.family);
+  for (const k of ['near', 'far', 'evac', 'route', 'kin']) b.family[k] = words(f[k]);
+  b.family.notes = words(f.notes, 400);
+  for (const [k, list] of [['numbers', NUMBERS], ['jobs', JOBS]]) for (const { id } of list) { const v = words(obj(f[k])[id]); if (v) b.family[k][id] = v; }
+  b.family.others = (Array.isArray(f.others) ? f.others : []).slice(0, 20).map((o, i) => ({ id: /^c-[a-z0-9]{1,20}$/.test(o?.id) ? o.id : `c-${i}`, name: words(o?.name, 60), phone: words(o?.phone, 40) })).filter((o) => o.name && o.phone);
+  b.family.at = isDate(f.at) ? f.at : '';
   return b;
 }
 

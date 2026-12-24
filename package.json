@@ -1,7 +1,7 @@
 {
   "name": "prepper",
   "type": "module",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "engines": {
     "node": ">=22"
@@ -10,7 +10,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test test/plan.test.js",
+    "test": "node --test test/*.test.js",
     "check": "astro build && node test/check.mjs",
     "images": "astro build && node scripts/images.mjs",
     "deploy": "astro build && wrangler deploy"

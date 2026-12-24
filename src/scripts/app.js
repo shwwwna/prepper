@@ -1,16 +1,17 @@
-// Draws the planner and saves every change to this device. The sums are in ../lib/plan.js.
+// Draws the screens and saves every change to this device. The sums are in ../lib/plan.js.
+// The guide, family plan and alerts screens are in their own files beside this one.
 import { GROUPS, BAG_GROUPS, RISKS, SOURCES } from '../lib/items.js';
-import { KEY, blank, normalize, stock, bag, cover, shopping, bought, expiring, calendar, ymd, toDate, addDays, addMonths } from '../lib/plan.js';
+import { KEY, blank, normalize, stock, bag, cover, shopping, bought, expiring, calendar, familyText, isDate, ymd, toDate, addDays, addMonths } from '../lib/plan.js';
+import { GUIDE } from '../lib/guide.js';
+import { $, esc, label, short } from './html.js';
+import { viewGuide } from './guide.js';
+import { viewPlan, printPlan } from './family.js';
+import { viewAlerts, loadNow, isStale } from './alerts.js';
 
-const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-// The same, but never splits a size such as "155 g" over two lines.
-const label = (s) => esc(s).replace(/(\d) (g|kg|mL|L|m)\b/g, '$1&nbsp;$2');
 const peso = (n) => `₱${Math.round(n).toLocaleString('en-PH')}`;
 const qty = (n) => (Math.round(n * 100) / 100).toLocaleString('en-PH');
 const plural = (n, one, many = `${one}s`) => `${qty(n)} ${n === 1 ? one : many}`;
 const long = (s) => toDate(s).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
-const short = (s) => toDate(s).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 const units = { L: 'L', kg: 'kg', pc: 'pc' };
 const amount = (n, unit) => (!unit ? qty(n) : units[unit] ? `${qty(n)} ${unit}` : plural(n, unit, unit === 'box' ? 'boxes' : `${unit}s`));
 
@@ -21,10 +22,13 @@ const save = () => {
   try { localStorage.setItem(KEY, JSON.stringify(state)); saveFailed = false; } catch { saveFailed = true; }
 };
 
-const TABS = ['stock', 'bag', 'buy', 'home'];
+const SUPPLIES = ['stock', 'bag', 'buy'];
+const TABS = [...SUPPLIES, 'plan', 'guide', 'alerts', 'home'];
 const open = new Set(); // rows whose details are showing
 let today = ymd(new Date());
-const tab = () => (!state.started ? 'home' : TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'stock');
+const route = () => location.hash.slice(1).split('/'); // "guide/quake" is one page of the guide
+// Supplies need to know who lives at home first. The guide, alerts and family plan always open.
+const tab = () => { const t = TABS.includes(route()[0]) ? route()[0] : 'stock'; return !state.started && SUPPLIES.includes(t) ? 'home' : t; };
 
 // ---------- the calendar leaf ----------
 function drawLeaf() {
@@ -49,6 +53,7 @@ function drawLeaf() {
   });
   $('parts').innerHTML = !state.started ? '' : c.parts.map((p) => `<li><span>${esc(p.name)}</span> <b>${p.whole > 0 || p.days === 0 ? plural(p.whole, 'day') : 'Under 1 day'}</b></li>`).join('');
   $('leaf').classList.toggle('leaf--small', state.started && tab() !== 'stock');
+  $('leaf').classList.toggle('leaf--off', ['plan', 'guide', 'alerts'].includes(tab()));
 }
 
 // ---------- shared pieces ----------
@@ -174,25 +179,43 @@ function viewHome() {
 }
 
 // ---------- drawing ----------
-const VIEWS = { stock: viewStock, bag: viewBag, buy: viewBuy, home: viewHome };
+const VIEWS = { stock: viewStock, bag: viewBag, buy: viewBuy, home: viewHome, plan: () => viewPlan(state), guide: () => viewGuide(state, route()[1]), alerts: viewAlerts };
+const NAMES = { stock: 'Stock', bag: 'Go bag', buy: 'To buy', home: 'Household', plan: 'Family plan', guide: 'Guide', alerts: 'Alerts' };
+const title = document.title;
+let waiting = false;
 function draw() {
   const t = tab();
+  waiting = false;
   const active = document.activeElement?.id;
-  const typed = ['med-name', 'med-day', 'med-have', 'med-price', 'med-exp'].map((id) => [$(id), id]).filter(([el]) => el).map(([el, id]) => [id, el.value]);
+  const typed = ['med-name', 'med-day', 'med-have', 'med-price', 'med-exp', 'con-name', 'con-phone'].map((id) => [$(id), id]).filter(([el]) => el).map(([el, id]) => [id, el.value]);
   drawLeaf();
-  $('tabs').hidden = !state.started;
-  document.body.classList.toggle('started', state.started);
-  for (const a of $('tabs').children) { if (a.dataset.tab === t) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
+  $('sub').hidden = !SUPPLIES.includes(t);
+  document.body.dataset.view = t;
+  document.title = t === 'stock' || (t === 'home' && !state.started) ? title : `${(t === 'guide' && GUIDE.find((g) => g.id === route()[1])?.name) || NAMES[t]}, Prepper`;
+  for (const a of document.querySelectorAll('#tabs a, #sub a')) { if (a.dataset.tab === t || (a.dataset.tab === 'supplies' && SUPPLIES.includes(t))) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   $('main').innerHTML = (saveFailed ? '<p class="note" role="alert">This browser is not letting the page save. Your list will be gone when you close it. Private browsing or full storage is the usual cause.</p>' : '') + VIEWS[t]();
   for (const [id, v] of typed) if ($(id)) $(id).value = v;
   if (active && active !== 'main') {
     const el = $(active);
     if (el && !el.disabled) el.focus({ preventScroll: true });
     else if (/-dn$/.test(active)) $(active.replace(/-dn$/, '-up'))?.focus({ preventScroll: true });
-    else if (/^(got|off|back|del)-/.test(active)) $('main').focus({ preventScroll: true });
+    else if (/^(got|off|back|del|delc)-/.test(active)) $('main').focus({ preventScroll: true });
   }
 }
 const commit = () => { save(); draw(); };
+
+// Typing in a box and then tapping a button sends "change" before the tap lands. Drawing at once
+// would replace the button under the finger and the tap would be lost, so wait until it is over.
+// A date typed by hand sends "change" on every digit of the year, so that waits until the box is left.
+let pressing = false;
+let typingDate = false;
+const flush = () => setTimeout(() => { if (waiting && !pressing && !typingDate) draw(); });
+const commitSoon = () => { save(); waiting = true; flush(); };
+addEventListener('pointerdown', () => { pressing = true; }, true);
+for (const type of ['pointerup', 'pointercancel', 'keydown']) addEventListener(type, (e) => { pressing = false; if (type === 'keydown') typingDate = e.target.type === 'date'; flush(); }, true);
+addEventListener('focusout', () => { typingDate = false; flush(); }, true);
+
+const refresh = () => { if (tab() === 'alerts' && isStale()) loadNow(() => tab() === 'alerts' && draw()); };
 
 let undo = null;
 let timer;
@@ -215,6 +238,15 @@ function setAmount(kind, id, fn) {
   if (kind === 'who') state.home[id] = Math.round(Math.min(30, Math.max(id === 'adults' ? 1 : 0, fn(state.home[id]))));
 }
 
+async function send(text, done) {
+  if (navigator.share) {
+    try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text); toast(done); } catch { toast('This browser blocked copying. Take a screenshot instead.'); }
+}
+const fillPrint = () => { $('print-area').innerHTML = tab() === 'plan' ? printPlan(state, today) : ''; };
+addEventListener('beforeprint', fillPrint);
+
 const actions = {
   begin() { state.started = true; history.replaceState(null, '', '#stock'); commit(); scrollTo(0, 0); $('main').focus({ preventScroll: true }); },
   off(id) { const before = JSON.stringify(state); state.off[id] = true; open.delete(id); commit(); toast('Left out. It is at the bottom of this list.', before); },
@@ -229,13 +261,14 @@ const actions = {
     toast(row.kind === 'bag' ? `${row.name}: marked as packed.` : `${row.name}: added to your stock.`, before);
   },
   payday() { state.spent = 0; commit(); $('budget').focus(); },
-  async copy() {
-    const text = [`To buy, ${peso(lastList.nowCost)}`, ...lastList.now.map((r) => `- ${buyText(r)}${r.each ? `, ${peso(r.cost)}` : ''}`)].join('\n');
-    if (navigator.share) {
-      try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; }
-    }
-    try { await navigator.clipboard.writeText(text); toast('List copied.'); } catch { toast('This browser blocked copying. Take a screenshot instead.'); }
+  copy() {
+    send([`To buy, ${peso(lastList.nowCost)}`, ...lastList.now.map((r) => `- ${buyText(r)}${r.each ? `, ${peso(r.cost)}` : ''}`)].join('\n'), 'List copied.');
   },
+  sharePlan() { send(familyText(state), 'Plan copied. Paste it in your family group chat.'); },
+  print() { fillPrint(); window.print(); },
+  delcontact(id) { const before = JSON.stringify(state); state.family.others = state.family.others.filter((o) => o.id !== id); commit(); toast('Number removed.', before); },
+  jump(id, b) { const h = $(b.dataset.to); h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); h.focus({ preventScroll: true }); },
+  again() { loadNow(() => tab() === 'alerts' && draw()); },
   delmed(id) { const before = JSON.stringify(state); state.meds = state.meds.filter((m) => m.id !== id); commit(); toast('Medicine removed.', before); },
   export() {
     const a = document.createElement('a');
@@ -263,7 +296,7 @@ document.addEventListener('click', (e) => {
     const step = act === 'have' ? stock(state).find((r) => r.id === id).step : 1;
     setAmount(act, id, (n) => Math.max(0, Math.round((n + by * step) * 100) / 100));
     commit();
-  } else actions[act](id);
+  } else actions[act](id, b);
 });
 
 document.addEventListener('change', (e) => {
@@ -274,12 +307,26 @@ document.addEventListener('change', (e) => {
   const id = idOf(el);
   if (['have', 'med', 'who'].includes(kind)) { const n = typedNumber(el.value); if (n !== null) setAmount(kind, id, () => n); }
   if (kind === 'price') { const n = typedNumber(el.value); if (el.value.trim() === '') delete state.price[id]; else if (n !== null) state.price[id] = n; }
-  if (kind === 'exp') { if (el.value) state.exp[id] = el.value; else delete state.exp[id]; }
+  if (kind === 'exp') { if (isDate(el.value)) state.exp[id] = el.value; else delete state.exp[id]; }
   if (kind === 'budget') { const n = typedNumber(el.value, 999999); if (n !== null) state.budget = n; }
   if (kind === 'packed') { if (el.checked) state.bag[id] = true; else delete state.bag[id]; }
   if (kind === 'days') state.days = Number(el.value);
   if (kind === 'risk') state.risks = RISKS.map((r) => r.id).filter((r) => (r === el.value ? el.checked : state.risks.includes(r)));
-  commit();
+  commitSoon();
+});
+
+// The family plan saves on every letter and never redraws while someone is typing.
+document.addEventListener('input', (e) => {
+  if (!e.target.dataset.fam) return;
+  const [field, id] = e.target.dataset.fam.split('.');
+  const { value } = e.target;
+  if (!id) state.family[field] = value;
+  else if (value.trim()) state.family[field][id] = value;
+  else delete state.family[field][id];
+  state.family.at = today;
+  const before = saveFailed;
+  save();
+  if (saveFailed && !before) toast('This browser is not letting the page save.');
 });
 
 document.addEventListener('focusin', (e) => { if (e.target.matches('.step input, .peso input')) e.target.select(); });
@@ -290,6 +337,7 @@ document.addEventListener('toggle', (e) => {
 }, true);
 
 document.addEventListener('submit', (e) => {
+  if (e.target.id === 'conform') return addContact(e);
   if (e.target.id !== 'medform') return;
   e.preventDefault();
   const name = $('med-name').value.trim();
@@ -305,6 +353,21 @@ document.addEventListener('submit', (e) => {
   toast(`${name} added.`);
 });
 
+function addContact(e) {
+  e.preventDefault();
+  const [name, phone] = [$('con-name').value.trim(), $('con-phone').value.trim()];
+  const fail = (text, field) => { $('con-err').textContent = text; $(field).focus(); };
+  if (!name) return fail('Enter a name.', 'con-name');
+  if (!phone) return fail('Enter a number.', 'con-phone');
+  if (state.family.others.length >= 20) return fail('The list holds 20 numbers. Remove one first.', 'con-name');
+  state.family.others.push({ id: `c-${Date.now().toString(36)}`, name, phone });
+  state.family.at = today;
+  e.target.reset();
+  commit();
+  $('con-name').focus();
+  toast(`${name} added.`);
+}
+
 async function restore(input) {
   const file = input.files[0];
   input.value = '';
@@ -319,8 +382,9 @@ async function restore(input) {
   } catch { toast('That file is not a Prepper copy. Look for one named prepper-, a date, and .json.'); }
 }
 
-addEventListener('hashchange', () => { if (location.hash === '#main') return; draw(); scrollTo(0, 0); $('main').focus({ preventScroll: true }); });
+addEventListener('hashchange', () => { if (location.hash === '#main') return; draw(); scrollTo(0, 0); $('main').focus({ preventScroll: true }); refresh(); });
 // Another tab changed the list, or the page was left open past midnight.
 addEventListener('storage', (e) => { if (e.key === KEY && e.newValue) { try { state = normalize(JSON.parse(e.newValue)); draw(); } catch {} } });
-document.addEventListener('visibilitychange', () => { const now = ymd(new Date()); if (!document.hidden && now !== today) { today = now; draw(); } });
+document.addEventListener('visibilitychange', () => { const now = ymd(new Date()); if (document.hidden) return; if (now !== today) { today = now; draw(); } refresh(); });
 draw();
+refresh();

@@ -19,6 +19,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // Alerts always come from the network. The page keeps its own copy and says how old it is.
+  if (new URL(req.url).pathname.startsWith('/api/')) return;
   if (req.mode === 'navigate') {
     const saved = () => caches.match(req, { ignoreSearch: true }).then((hit) => hit || caches.match('/'));
     event.respondWith((async () => {

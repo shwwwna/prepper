@@ -1,0 +1,80 @@
+<?xml version="1.0"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>9951107c-b674-4ae1-bfb6-89036333e75d</identifier>
+  <sender>PAGASA-DOST</sender>
+  <sent>2026-12-13T17:24:39+08:00</sent>
+  <status>Actual</status>
+  <msgType>Update</msgType>
+  <scope>Public</scope>
+  <references>PAGASA-DOST,b5790300-623f-4b7e-b6d8-9562b7132104,2026-12-13T05:18:15+08:00</references>
+  <info>
+    <category>Met</category>
+    <event>General Flood Advisory (Final)</event>
+    <responseType>AllClear</responseType>
+    <urgency>Past</urgency>
+    <severity>Minor</severity>
+    <certainty>Unlikely</certainty>
+    <expires>2026-12-14T05:24:39+08:00</expires>
+    <senderName>PAGASA-DOST</senderName>
+    <headline>General Flood Advisory (Final)</headline>
+    <description>Under present weather conditions, Easterlies affecting the country.  
+The 12-hour rainfall forecast is Light rains.  
+WATERCOURSES NO LONGER TO BE AFFECTED :  
+
+ + **Agusan Del Norte** - Rivers and its tributaries particularly Lake-Mainit-Tubay, Asiga, Agusan, Linugos and Cabadbaran.  
+ + **Agusan Del Sur** - Rivers and its tributaries particularly Ojot, Wawa, Libang, Maosam, Kasilan, Gibong, Adgaoan, Simulao, Kayonan and Andanan.  
+ + **Dinagat Islands** - Rivers and its tributaries particularly Malinao Inlet and Gaas Lulet.  
+ + **Surigao Del Sur** - Rivers and its tributaries particularly Cantillan, Toracan, Tandag, Tago, Hubo-Oteiza, Hinatuan and Bislig.  
+ + **Surigao Del Norte** - Rivers and its tributaries particularly Surigao and Magallanes.  
+</description>
+    <instruction>With this development and unless significant rain occurs, this is the final general flood advisory for this event.</instruction>
+    <web>http://www.pagasa.dost.gov.ph/index.php/26-hydromet/1582-flood-forecast-terms-and-symbols</web>
+    <contact>PAGASA-DOST</contact>
+    <parameter>
+      <valueName>layer:Google:Region:0.1</valueName>
+      <value>Region 13 (Caraga)</value>
+    </parameter>
+    <area>
+      <areaDesc>Agusan Del Norte</areaDesc>
+      <polygon>8.7071203127431,125.63900628307 8.6461583278371,125.31708904885 8.8701870628473,125.29761177764 9.1042657640778,125.20378430144 8.9911807844854,125.27688830787 9.0024597830778,125.52896863569 8.7071203127431,125.63900628307</polygon>
+      <polygon>9.3162685974301,125.75140037637 9.1815949822492,125.76697843158 8.910431445252,125.64068370997 8.7072804763043,125.67115103154 8.7071305932824,125.64061537501 9.0330528909464,125.5163748545 9.1836502429127,125.53411648795 9.4431536401677,125.45806065134 9.4525320941555,125.48880775553 9.4730708313579,125.55914110022 9.4698621380579,125.69051152572 9.3162685974301,125.75140037637</polygon>
+      <geocode>
+        <valueName>SAME</valueName>
+        <value>160200000</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Agusan Del Sur</areaDesc>
+      <polygon>7.9979708042337,126.37017105096 7.9938949979805,126.16813907289 7.9982354370218,125.6699854791 7.9980713496152,125.39861450968 8.1551430369374,125.27047655948 8.5989514033958,125.30266436844 8.6461583278371,125.31708904885 8.7071203127431,125.63900628307 8.7071305932824,125.64061537501 8.7072804763043,125.67115103154 8.910431445252,125.64068370997 9.1815949822492,125.76697843158 9.0023029643735,125.88627943859 8.8454190330734,125.88953897978 8.6673972165393,126.01048858122 8.4207720098127,126.05124014346 8.3443192422446,126.23893630414 8.1414785640755,126.18011174245 7.9979708042337,126.37017105096</polygon>
+      <geocode>
+        <valueName>SAME</valueName>
+        <value>160300000</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Dinagat Islands</areaDesc>
+      <polygon>10.439682796176,125.65381075411 10.079699570754,125.69473082672 9.9469796311104,125.60827468609 10.1027900411,125.4846207404 10.323197124393,125.521589015 10.439682796176,125.65381075411</polygon>
+      <geocode>
+        <valueName>SAME</valueName>
+        <value>168500000</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Surigao Del Sur</areaDesc>
+      <polygon>7.9426373067654,126.3754579218 7.9979708042337,126.37017105096 8.1414785640755,126.18011174245 8.3443192422446,126.23893630414 8.4207720098127,126.05124014346 8.6673972165393,126.01048858122 8.8454190330734,125.88953897978 9.0023029643735,125.88627943859 9.1815949822492,125.76697843158 9.3162685974301,125.75140037637 9.485445635765,125.92248117899 9.4154672744501,125.89679240342 9.2355808208761,126.05012290163 9.307046399126,126.16612129478 9.0818932378224,126.20057970985 8.840677366944,126.33597529992 8.6450793211582,126.09729761534 8.51014241317,126.38841560547 8.3459079880098,126.32684824632 8.1827620921708,126.34171571249 8.094594475642,126.44136722296 7.9426373067654,126.3754579218</polygon>
+      <geocode>
+        <valueName>SAME</valueName>
+        <value>166800000</value>
+      </geocode>
+    </area>
+    <area>
+      <areaDesc>Surigao Del Norte</areaDesc>
+      <polygon>9.485445635765,125.92248117899 9.3162685974301,125.75140037637 9.4698621380579,125.69051152572 9.4730708313579,125.55914110022 9.4525320941555,125.48880775553 9.4431536401677,125.45806065134 9.7558310156366,125.40293884502 9.7979435062004,125.49521819524 9.6087040239023,125.64507661335 9.485445635765,125.92248117899</polygon>
+      <polygon>10.038685147713,126.07348058413 9.7472746910541,126.10402916274 9.8637415260209,125.92326751294 10.038685147713,126.07348058413</polygon>
+      <geocode>
+        <valueName>SAME</valueName>
+        <value>166700000</value>
+      </geocode>
+    </area>
+  </info>
+</alert>

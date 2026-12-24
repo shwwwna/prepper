@@ -21,6 +21,7 @@ export const eaters = (h) => h.adults + h.children;
 export const pets = (h) => h.dogs + h.cats;
 
 export const RISKS = [
+  // guide.js has one entry for each of these ids.
   { id: 'typhoon', name: 'Typhoon and flood' },
   { id: 'quake', name: 'Earthquake and tsunami' },
   { id: 'outage', name: 'Brownout and water cuts' },
@@ -118,7 +119,7 @@ export const BAG = [
   { id: 'b-pack', group: 'papers', name: 'Backpack, lined with a trash bag', qty: (h) => h.adults, grams: 800, why: 'One for each adult. The lining keeps everything dry in a flood.' },
   { id: 'b-docs', group: 'papers', name: 'Copies of IDs and documents, in a waterproof envelope', qty: () => 1, grams: 200, price: 50, src: 'est', stage: 'core', why: 'Birth certificates, IDs, land title or lease, insurance, PhilHealth, medical records and school records.' },
   { id: 'b-cash', group: 'papers', name: 'Cash in small bills and coins', qty: () => 1, grams: 50, why: 'ATMs, GCash and card machines stop when power and signal do.' },
-  { id: 'b-numbers', group: 'papers', name: 'Phone numbers, written on paper', qty: () => 1, grams: 5, why: 'Family, barangay hall, nearest hospital, and one relative who lives far away.' },
+  { id: 'b-numbers', group: 'papers', name: 'Phone numbers, written on paper', qty: () => 1, grams: 5, why: 'Print the pocket cards under Plan and put one in every bag.' },
 
   { id: 'b-water', group: 'eat', name: 'Water, 1 L bottle', qty: (h) => people(h) * 2, grams: 1040, price: 18, src: 'dti', stage: 'core', why: 'Two litres each is about as much as a family can carry. It will not last three days, so pack water tablets too.' },
   { id: 'b-tabs', group: 'eat', name: 'Water purification tablets', qty: () => 1, grams: 30, price: 100, src: 'est', stage: 'gear', why: 'Follow the label for how much water each one treats. Ask at the health center or a drugstore.' },

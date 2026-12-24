@@ -1,9 +1,11 @@
-# Serves the static Astro build. A push to main deploys it through Cloudflare Workers Builds.
+# Serves the static Astro build, and worker/index.js answers /api/now. A push to main deploys it through Cloudflare Workers Builds.
 name = "prepper"
+main = "worker/index.js"
 compatibility_date = "2026-12-01"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
 
 [[routes]]
 pattern = "prepper.bysnstudio.com"

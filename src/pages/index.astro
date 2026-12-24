@@ -2,13 +2,15 @@
 import '../styles/site.css';
 const site = 'https://prepper.bysnstudio.com';
 const title = 'Prepper: how many days could your home last?';
-const description = 'A free planner for Filipino homes. Enter who lives with you and what you have, and see how many days you could last without shops, power or water, and what to buy next in pesos.';
+const description = 'A free emergency planner for Filipino homes: how many days your supplies would last, what to buy next in pesos, a family plan to print, a guide that works with no signal, and PAGASA flood advisories.';
 const tabs = [
-  ['stock', 'Stock', 'M7 3h10M8 3v3.5L6 10v9a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-9l-2-3.5V3M6 13h12'],
-  ['bag', 'Go bag', 'M8 7V5.5a2.5 2.5 0 0 1 2.5-2.5h3A2.5 2.5 0 0 1 16 5.5V7M5 21V11a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v10zM8.5 21v-6h7v6M10 11h4'],
-  ['buy', 'To buy', 'M3 9h18l-2 11H5zM8 9l3-6M16 9l-3-6M9.5 13v3.5M14.5 13v3.5'],
+  ['supplies', 'Supplies', 'M7 3h10M8 3v3.5L6 10v9a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-9l-2-3.5V3M6 13h12'],
+  ['plan', 'Plan', 'M12 21s-6.5-5.7-6.5-10.8a6.5 6.5 0 0 1 13 0C18.5 15.3 12 21 12 21zM12 12.500a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.600z'],
+  ['guide', 'Guide', 'M12 6.500C10 4.8 7 4.3 3.5 4.500v14c3.5-.2 6.5.3 8.5 2 2-1.7 5-2.2 8.5-2v-14C17 4.3 14 4.8 12 6.500zM12 6.500v14'],
+  ['alerts', 'Alerts', 'M4 10v4h3l6 4.500v-13L7 10zM16.5 9a4.2 4.2 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11'],
   ['home', 'Household', 'M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-5.5h4V20'],
 ];
+const supplies = [['stock', 'Stock'], ['bag', 'Go bag'], ['buy', 'To buy']];
 ---
 <!doctype html>
 <html lang="en-PH">
@@ -52,7 +54,7 @@ const tabs = [
     </script>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to the planner</a>
+    <a class="skip" href="#main">Skip to the page</a>
     <div class="page">
       <header class="top">
         <a class="brand" href="/">Prepper</a>
@@ -71,16 +73,17 @@ const tabs = [
       </section>
 
       <div class="work">
-        <nav class="tabs" id="tabs" aria-label="Planner" hidden>
+        <nav class="tabs" id="tabs" aria-label="Main">
           {tabs.map(([id, name, d]) => (
-            <a href={`#${id}`} data-tab={id}>
+            <a href={id === 'supplies' ? '#stock' : `#${id}`} data-tab={id}>
               <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" stroke-linecap="round"><path d={d} /></svg>
               <span>{name}</span>
             </a>
           ))}
         </nav>
+        <nav class="sub-tabs" id="sub" aria-label="Supplies" hidden>{supplies.map(([id, name]) => <a href={`#${id}`} data-tab={id}>{name}</a>)}</nav>
         <main id="main" tabindex="-1">
-          <noscript><p class="note">This planner needs JavaScript to work out your list. Turn it on in your browser settings, then reload.</p></noscript>
+          <noscript><p class="note">This page needs JavaScript. Turn it on in your browser settings, then reload.</p></noscript>
         </main>
       </div>
 
@@ -88,6 +91,7 @@ const tabs = [
         <p>Everything you enter stays on this phone or computer. For warnings and evacuation orders, follow PAGASA, PHIVOLCS and your barangay, not this app. In an emergency, call 911.</p>
       </footer>
     </div>
+    <div id="print-area"></div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script>
       import '../scripts/app.js';
