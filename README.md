@@ -4,7 +4,7 @@ An emergency planner for ordinary Filipino homes: https://prepper.bysnstudio.com
 
 It answers one question: if shops, power and water stopped today, how many days would your home last? You enter who lives with you and what you have. It marks the days you are covered on a calendar, and turns what you can spend this payday into a shopping list, most useful first.
 
-- **Stock:** water, food, light, hygiene and house supplies for 3, 7 or 14 days, with expiry dates
+- **Stock:** water, food, light, hygiene and house supplies for 3, 7 or 14 days, with expiry dates. Also cash at home and money in the bank, with a goal for each
 - **Go bag:** what to grab, how much it weighs, and what is packed
 - **To buy:** what fits your budget now, and what can wait
 - **Buy once:** gear you buy one time and keep, with what is left to buy and its total. You can add your own things
@@ -77,6 +77,7 @@ Write every sentence in English inside `t('...')`, with values as `{name}`, then
 - Drinking water: 4 L a person a day, from the US CDC's 1 gallon
 - All water: 15 L a person a day, from the Sphere Handbook
 - Food: 2,100 kcal a person a day, from the Sphere Handbook
+- Money: cash for the days chosen (Ready.gov and FEMA say several days) and 3 months of spending in the bank, the low end of the common 3 to 6 months. Both were read from search results, and no official Philippine figure was found
 - Prices: DTI suggested retail prices effective 11 May 2026, and the Department of Agriculture for rice on 17 December 2026
 
 The CDC and Sphere figures were read from search results, because both sites refused our visits. So were the guide sources marked `seen: false` in `guide.js`: CDC, DOH, and the PNA and PIA articles. PAGASA, PHIVOLCS, UNICEF, WHO and Meralco pages were opened and read in December 2026. Prices marked `est` in `items.js` are estimates, and so are the go-bag weights and most calories per item. Check DTI for a new bulletin a few times a year.

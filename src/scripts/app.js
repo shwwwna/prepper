@@ -1,7 +1,7 @@
 // Draws the screens and saves every change to this device. The sums are in ../lib/plan.js.
 // The guide, family plan and alerts screens are in their own files beside this one.
 import { GROUPS, BAG_GROUPS, RISKS, SOURCES } from '../lib/items.js';
-import { KEY, blank, normalize, stock, bag, cover, shopping, bought, onceList, tickOnce, expiring, calendar, familyText, isDate, ymd, toDate, addDays, addMonths } from '../lib/plan.js';
+import { KEY, blank, normalize, stock, money, MOST, bag, cover, shopping, bought, onceList, tickOnce, expiring, calendar, familyText, isDate, ymd, toDate, addDays, addMonths } from '../lib/plan.js';
 import { t, setTaglish, isTaglish } from '../lib/lang.js';
 import { $, esc, label, short, away } from './html.js';
 import { viewGuide, pageName } from './guide.js';
@@ -93,6 +93,23 @@ function stockRow(r) {
       ${r.id === 'water' ? '' : notNeeded(r.id)}</div></details></li>`;
 }
 
+const MONEY = {
+  cash: () => [t('Cash at home'), t('In small bills, somewhere safe and dry. Count the cash in your go bag too. ATMs, GCash and card machines stop when power and signal do.')],
+  bank: () => [t('Money in the bank'), t('For repairs, hospital bills or lost income afterwards. Count e-wallets here too.')],
+};
+function moneyGroup() {
+  const box = (id, value, name, spoken = name) => `<label class="field">${name}<span class="peso"><input id="money-${id}" data-set="money" inputmode="decimal" autocomplete="off" placeholder="0" value="${value || ''}" aria-label="${spoken}"></span></label>`;
+  const row = (r) => {
+    const [name, why] = MONEY[r.id]();
+    const status = !r.need ? '' : r.done ? t('{amount}, enough', { amount: peso(r.have) }) : t('{have} of {need}', { have: peso(r.have), need: peso(r.need) });
+    return `<li class="row money" data-id="${r.id}"><h3>${mark(name, r.done)}</h3>${status ? `<p class="row__need">${status}</p>` : ''}${box(r.id, r.have, t('How much you have'), `${name}: ${t('How much you have')}`)}<p class="src">${why}</p></li>`;
+  };
+  return `<section class="group" id="money"><h2>${t('Money')}</h2>
+    <p class="intro">${t('This does not change your day count, which assumes the shops are closed.')}</p>
+    <ul><li class="row money" data-id="month">${box('month', state.money.month, t('What your home spends in a month'))}${state.money.month ? '' : `<p class="src">${t('Enter this to see how much to keep.')}</p>`}</li>${money(state).map(row).join('')}</ul>
+    <p class="src">${t('The goals are {days} of spending in cash and 3 months in the bank. Start small and add a little each payday. These amounts stay in this browser and in any copy you save.', { days: inDays(state.days) })}</p></section>`;
+}
+
 function viewStock() {
   const rows = stock(state);
   const warn = expiring(state, today);
@@ -103,6 +120,7 @@ function viewStock() {
       const list = rows.filter((r) => r.group === g && !r.off);
       return list.length ? `<section class="group"><h2>${t(name)}</h2><ul>${list.map(stockRow).join('')}</ul></section>` : '';
     }).join('')}
+    ${moneyGroup()}
     ${leftOut(rows.filter((r) => r.off))}`;
 }
 
@@ -214,6 +232,7 @@ function viewHome() {
         <li>${t('<b>Washing water:</b> 11 litres a person each day, which with the drinking water makes the 15 litres in the {sphere} that aid agencies use.', { sphere: away('https://spherestandards.org/wp-content/uploads/Sphere-Handbook-2018-EN.pdf', 'Sphere Handbook') })}</li>
         <li>${t('<b>Food:</b> 2,100 calories a person each day, the Sphere average for a whole group, children included. Calories per item are typical values, so check your labels.')}</li>
         <li>${t('<b>Pets:</b> 1 litre a day each is our estimate. Large dogs need more.')}</li>
+        <li>${t('<b>Money:</b> {ready} says to keep some cash at home, enough for several days. 3 months in the bank is the low end of the usual advice to save 3 to 6 months of expenses. We found no official Philippine figure.', { ready: away('https://www.ready.gov/financial-preparedness', 'Ready.gov') })}</li>
         <li>${t('<b>Prices:</b> {dti} suggested retail prices from May 2026, and the {da} for rice in December 2026. Prices marked “our estimate” were not checked against an official list.', { dti: away('https://www.dti.gov.ph/dti-consumer-space/dti-latest-srps-basic-necessities-prime-commodities', 'DTI'), da: away('https://eagri.e.gov.ph/prices', 'Department of Agriculture') })}</li>
       </ul></section>`;
 }
@@ -357,6 +376,7 @@ document.addEventListener('change', (e) => {
   if (['have', 'med', 'who'].includes(kind)) { const n = typedNumber(el.value); if (n !== null) setAmount(kind, id, () => n); }
   if (kind === 'price') { const n = typedNumber(el.value); if (el.value.trim() === '') delete state.price[id]; else if (n !== null) state.price[id] = n; }
   if (kind === 'exp') { if (isDate(el.value)) state.exp[id] = el.value; else delete state.exp[id]; }
+  if (kind === 'money') { const n = typedNumber(el.value, MOST); if (n !== null) state.money[id] = n; }
   if (kind === 'budget') { const n = typedNumber(el.value, 999999); if (n !== null) state.budget = n; }
   if (kind === 'packed') { if (el.checked) state.bag[id] = true; else delete state.bag[id]; }
   if (kind === 'once') tickOnce(state, id, el.checked);

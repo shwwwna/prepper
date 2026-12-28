@@ -100,6 +100,9 @@ summary::-webkit-details-marker { display: none; }
 .peso { position: relative; display: block; max-width: 10rem; }
 .peso::before { content: '₱'; position: absolute; left: .7rem; top: 50%; transform: translateY(-50%); font-weight: 600; }
 .peso input { padding-left: 1.6rem; }
+.money { display: grid; gap: .5rem; }
+.money + .money { padding-top: .9rem; }
+#money > ul { margin-bottom: .9rem; }
 .peso--big { max-width: 14rem; }
 .peso--big::before { font-size: 1.75rem; }
 .field .peso--big input { height: 3.75rem; font-size: 1.75rem; font-weight: 700; padding-left: 2.2rem; }

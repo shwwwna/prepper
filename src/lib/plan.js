@@ -5,6 +5,8 @@ import { t } from './lang.js';
 
 export const KEY = 'prepper-v1';
 const EPS = 1e-9;
+export const MOST = 99999999; // the largest peso amount someone can enter under Money
+export const BANK_MONTHS = 3; // the low end of the usual 3 to 6 months of expenses
 
 export const blank = () => ({
   v: 1,
@@ -17,6 +19,7 @@ export const blank = () => ({
   own: [], // things the person added to the Buy once list
   budget: 500,
   spent: 0,
+  money: { month: 0, cash: 0, bank: 0 }, // what the home spends in a month, cash at home, money in the bank
   family: { near: '', far: '', evac: '', route: '', kin: '', notes: '', numbers: {}, jobs: {}, others: [], at: '' },
 });
 
@@ -99,6 +102,7 @@ export function normalize(raw) {
   }
   b.budget = num(r.budget, 0, 999999, b.budget);
   b.spent = num(r.spent, 0, 999999, 0);
+  for (const k of Object.keys(b.money)) b.money[k] = num(obj(r.money)[k], 0, MOST, 0);
   const f = obj(r.family);
   for (const k of ['near', 'far', 'evac', 'route', 'kin']) b.family[k] = words(f[k]);
   b.family.notes = words(f.notes, 400);
@@ -127,6 +131,17 @@ export function bag(s) {
     const n = i.qty(s.home);
     return { ...i, n, weight: n * i.grams, price: s.price[i.id] ?? i.price ?? 0, own: i.id in s.price, off: !!s.off[i.id], done: !!s.bag[i.id] };
   }).filter((r) => r.n > 0);
+}
+
+/**
+ * Cash at home and money in the bank, each with how much to aim for. Cash covers the days the home
+ * wants to be ready for, rounded up to ₱100. With no monthly spending entered there is no goal.
+ * Money never adds to the days covered, because those assume the shops are shut.
+ */
+export function money(s) {
+  const { month, cash, bank } = s.money;
+  const row = (id, have, need) => ({ id, have, need, done: need > 0 && have >= need });
+  return [row('cash', cash, month ? upTo(month / 30 * s.days / 100) * 100 : 0), row('bank', bank, month * BANK_MONTHS)];
 }
 
 /** Days each essential lasts. The home lasts only as long as the one that runs out first. */

@@ -114,6 +114,20 @@ await step('leaving an item out can be undone', async () => {
   await p.click('#undo');
   assert.ok(!(await saved()).off.stove);
 });
+await step('money at home and in the bank is saved, with a goal for each', async () => {
+  const before = await days();
+  assert.doesNotMatch(await text('#money'), /₱[\d,]+ of/);
+  await p.fill('#money-month', '₱20,000'); await p.press('#money-month', 'Tab');
+  await p.waitForFunction(() => document.activeElement.id === 'money-cash');
+  await p.fill('#money-cash', '5000'); await p.press('#money-cash', 'Tab');
+  await p.fill('#money-bank', '12,500.50'); await p.press('#money-bank', 'Enter'); await settle();
+  assert.deepEqual((await saved()).money, { month: 20000, cash: 5000, bank: 12500.5 });
+  const shown = await text('#money');
+  assert.match(shown, /₱5,000, enough/); assert.match(shown, /of ₱60,000/);
+  assert.equal(await days(), before);
+  await p.fill('#money-bank', ''); await p.press('#money-bank', 'Enter'); await settle();
+  assert.equal((await saved()).money.bank, 0);
+});
 await step('packing the go bag', async () => {
   await go('Go bag');
   await p.check('#k-b-cash');

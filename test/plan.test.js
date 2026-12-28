@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ITEMS, BAG, RISKS, GROUPS, BAG_GROUPS } from '../src/lib/items.js';
-import { blank, normalize, stock, bag, cover, shopping, bought, onceList, tickOnce, expiring, calendar, addDays, addMonths, familyText, numbersFor, jobsFor, NUMBERS, JOBS } from '../src/lib/plan.js';
+import { blank, normalize, stock, money, bag, cover, shopping, bought, onceList, tickOnce, expiring, calendar, addDays, addMonths, familyText, numbersFor, jobsFor, NUMBERS, JOBS } from '../src/lib/plan.js';
 
 const homes = [
   { adults: 1, children: 0, babies: 0, dogs: 0, cats: 0 },
@@ -202,4 +202,18 @@ test('things people add are bought from the payday list and survive being saved'
   assert.deepEqual(normalize(JSON.parse(JSON.stringify(s))), s);
   const junk = normalize({ own: [null, { name: ' ' }, { id: '"><b>', name: 'x'.repeat(99), price: -4, done: 'yes' }, { id: 'o-z', name: 'A' }, { id: 'o-z', name: 'B' }] }).own;
   assert.deepEqual(junk, [{ id: 'o-2', name: 'x'.repeat(60), price: 0, done: false }, { id: 'o-z', name: 'A', price: 0, done: false }]);
+});
+
+test('money: goals follow monthly spending and the days chosen, and never change the day count', () => {
+  const s = blank();
+  s.money.cash = 500;
+  assert.deepEqual(money(s).map((r) => [r.need, r.done]), [[0, false], [0, false]], 'no goal until spending is entered');
+  s.money = { month: 20000, cash: 4700, bank: 59999 };
+  assert.deepEqual(money(s).map((r) => [r.id, r.need, r.done]), [['cash', 4700, true], ['bank', 60000, false]]);
+  s.days = 14;
+  assert.equal(money(s)[0].need, 9400);
+  assert.deepEqual([cover(s), shopping(s)], [cover({ ...blank(), days: 14 }), shopping({ ...blank(), days: 14 })]);
+  assert.deepEqual(normalize(JSON.parse(JSON.stringify(s))), s);
+  assert.deepEqual(normalize({ money: { month: 'x', cash: -5, bank: 1e12 } }).money, { month: 0, cash: 0, bank: 99999999 });
+  assert.deepEqual(normalize({ v: 1 }).money, blank().money, 'copies saved before this still open');
 });
